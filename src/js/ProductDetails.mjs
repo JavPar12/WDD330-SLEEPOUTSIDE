@@ -12,6 +12,8 @@ import {
   removeAllAlerts,
 } from "./utils.mjs";
 
+const WISHLIST_KEY = "so-wishlist";
+
 export default class ProductDetails {
   constructor(productId, dataSource) {
     this.productId = productId;
@@ -36,10 +38,14 @@ export default class ProductDetails {
     this.renderBreadcrumb();
     document.title = `Sleep Outside | ${this.product.Name}`;
 
-    // the button only exists after the HTML is rendered
+    // the buttons only exist after the HTML is rendered
     document
       .getElementById("addToCart")
       .addEventListener("click", this.addProductToCart.bind(this));
+
+    document
+      .getElementById("addToWishlist")
+      .addEventListener("click", this.addProductToWishlist.bind(this));
   }
 
   addProductToCart() {
@@ -61,6 +67,36 @@ export default class ProductDetails {
     removeAllAlerts();
     alertMessage(
       `${this.product.NameWithoutBrand ?? this.product.Name} was added to your cart.`,
+      true,
+      "success"
+    );
+  }
+
+  addProductToWishlist() {
+    const rawWishlist = getLocalStorage(WISHLIST_KEY);
+    const wishlistItems = (Array.isArray(rawWishlist) ? rawWishlist : []).filter(
+      Boolean
+    );
+
+    const productName = this.product.NameWithoutBrand ?? this.product.Name;
+    const exists = wishlistItems.some((item) => item.Id === this.product.Id);
+
+    removeAllAlerts();
+
+    if (exists) {
+      alertMessage(
+        `${productName} is already in your wish list.`,
+        true,
+        "error"
+      );
+      return;
+    }
+
+    wishlistItems.push({ ...this.product });
+    setLocalStorage(WISHLIST_KEY, wishlistItems);
+
+    alertMessage(
+      `${productName} was added to your wish list.`,
       true,
       "success"
     );
@@ -95,6 +131,7 @@ export default class ProductDetails {
       <p class="product__description">${p.DescriptionHtmlSimple ?? ""}</p>
       <div class="product-detail__add">
         <button id="addToCart" data-id="${p.Id}">Add to Cart</button>
+        <button id="addToWishlist" type="button" data-id="${p.Id}">Add to Wish List</button>
       </div>`;
   }
 
